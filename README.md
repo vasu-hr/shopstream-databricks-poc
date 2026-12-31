@@ -3,6 +3,10 @@
 A hands-on streaming POC that covers **every objective** in the
 [Databricks Certified Data Engineer Professional exam guide (Oct 9, 2026)](https://www.databricks.com/sites/default/files/2026-10/Databricks-Certified-Data-Engineer-Professional-Exam-Guide-9-Oct-2026.pdf).
 
+**Start here:** [USE_CASES.md](USE_CASES.md) has 43 hands-on use cases, each with a story,
+the task and "done when" checks. It gives no solutions. Its last section maps every exam
+objective to a use case.
+
 **Scenario:** an online retailer streams orders, clickstream events and payments in real time.
 It also needs:
 - Customer master data from Postgres, kept with full history (SCD2)
