@@ -16,6 +16,9 @@ It also needs:
 - Live fraud alerts
 - Governed revenue numbers on dashboards
 
+**CI/CD:** a pull request runs the checks, a merge to `main` deploys to DEV, a version tag deploys
+to QAT, and an approval deploys to PROD. Setup steps: [docs/CICD_SETUP.md](docs/CICD_SETUP.md).
+
 ## Exam at a glance
 
 60 scored questions · 120 minutes · USD 200 · valid 2 years
