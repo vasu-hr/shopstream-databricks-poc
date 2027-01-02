@@ -1,0 +1,18 @@
+resources:
+  jobs:
+    show_target:
+      name: shopstream_show_target
+      tasks:
+        - task_key: show_target
+          environment_key: default
+          spark_python_task:
+            python_file: ../src/entrypoints/show_target.py
+            parameters:
+              - --catalog=${var.catalog}
+              - --schema-suffix=${var.schema_suffix}
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "4"
+            dependencies:
+              - ../dist/*.whl

@@ -67,10 +67,10 @@ SILVER ──► GOLD (materialized views, fact_orders, metric view "net_revenue
 ## Build phases (tick each task off as you finish it)
 
 ### Phase 0: Project scaffolding (Sections 1, 8)
-- [ ] Lay out the Bundle project: `databricks.yml` with `dev` / `staging` / `prod` targets, `src/shopstream/` package, `resources/`
+- [ ] Lay out the Bundle project: `databricks.yml` with `dev` / `qat` / `prod` targets, `src/shopstream/` package, `resources/`
 - [ ] Build `shopstream` as a wheel and use it in a serverless environment, a pipeline and a bundle job
 - [ ] Break the dependencies on purpose (conflicting pins, source archive), then fix them from the install logs
-- [ ] Connect this repo through a Databricks Git folder, plus a CI step: `databricks bundle validate/deploy -t staging`
+- [ ] Connect this repo through a Databricks Git folder, plus a CI step: `databricks bundle validate/deploy -t qat`
 
 ### Phase 1: Ingestion (Sections 1, 2)
 - [ ] Data generator: writes order, click and payment JSON to a Volume, with Kafka optional
@@ -141,14 +141,14 @@ may not be available there. Build those phases in a trial workspace.
 ## Planned layout
 
 ```
-databricks.yml
+databricks.yml             # targets: sandbox, dev, qat, prod
+pyproject.toml             # builds the shopstream wheel
+resources/                 # job and pipeline definitions (YAML only)
 src/shopstream/            # transforms, UDFs (built as a wheel)
-resources/pipelines/       # Lakeflow pipeline definitions
-resources/jobs/            # job with If/Else and For Each
-pipelines/                 # bronze.py, silver.py, gold.sql, cdc.py
-streaming/                 # fraud_detector.py
+src/entrypoints/           # scripts and notebooks that jobs run, fraud_detector.py
+src/transformations/       # pipeline code: bronze.py, silver.py, gold.sql, cdc.py
+src/generator/             # event_generator.py
 governance/                # grants.sql, abac.sql, gdpr_purge.sql
 monitoring/                # system_tables.sql, alerts.sql
 tests/unit/  tests/integration/
-generator/                 # event_generator.py
 ```

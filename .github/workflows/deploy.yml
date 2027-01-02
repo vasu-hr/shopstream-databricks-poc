@@ -1,0 +1,44 @@
+# Deploys the current commit to one target. Called by deploy-dev.yml and release.yml.
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      target:
+        required: true
+        type: string
+      smoke_test:
+        description: Run the show_target job after deploying
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: ${{ inputs.target }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target }} # the prod environment waits here for approval
+    concurrency: # one deployment per target at a time
+      group: deploy-${{ inputs.target }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TARGET: ${{ inputs.target }}
+      DATABRICKS_AUTH_TYPE: github-oidc
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+      BUNDLE_VAR_root_folder: ${{ secrets.SHOPSTREAM_ROOT }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - uses: databricks/setup-cli@50445f58300e35bc0d52e91cd1831ee3c7a0e17b # v1.34.0
+      - run: databricks bundle validate -t "$TARGET"
+      - run: databricks bundle deploy -t "$TARGET"
+      - if: inputs.smoke_test
+        run: databricks bundle run show_target -t "$TARGET"

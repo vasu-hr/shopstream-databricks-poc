@@ -1,0 +1,57 @@
+# The workspace host is left out on purpose: the CLI takes it from your default
+# profile (or from DATABRICKS_HOST in CI).
+bundle:
+  name: shopstream
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog this target writes to
+  schema_suffix:
+    description: Added to schema names so developers do not share tables (sandbox only)
+    default: ""
+  root_folder:
+    description: Workspace folder that holds DEV, QAT and PROD. CI/CD sets it with BUNDLE_VAR_root_folder
+    default: /Workspace/Users/${workspace.current_user.userName}/ShopStream
+
+artifacts:
+  shopstream_wheel:
+    type: whl
+    path: .
+    build: uv build --wheel
+    dynamic_version: true   # new version per build, so a deploy never runs a stale wheel
+
+targets:
+  # One private copy per developer, deployed by hand.
+  sandbox:
+    mode: development   # adds "[dev <you>]" to names and pauses schedules
+    default: true
+    variables:
+      catalog: shopstream_dev
+      schema_suffix: _${workspace.current_user.short_name}
+
+  # Shared environments, deployed by CI/CD (UC-03). One workspace, one folder each.
+  dev:
+    mode: production
+    presets:
+      trigger_pause_status: PAUSED
+    workspace:
+      root_path: ${var.root_folder}/DEV
+    variables:
+      catalog: shopstream_dev
+
+  qat:
+    mode: production
+    workspace:
+      root_path: ${var.root_folder}/QAT
+    variables:
+      catalog: shopstream_qat
+
+  prod:
+    mode: production
+    workspace:
+      root_path: ${var.root_folder}/PROD
+    variables:
+      catalog: shopstream_prod

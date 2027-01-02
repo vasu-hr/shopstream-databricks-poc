@@ -33,7 +33,7 @@ Every second it receives orders, website clicks and payments. Teams want:
 - Partners: a logistics company and an ad agency need some of the data, but not PII
 - Platform team: low cost, CI/CD and alerting when things break
 
-Use one Unity Catalog catalog per environment: `shopstream_dev`, `shopstream_staging`, `shopstream_prod`,
+Use one Unity Catalog catalog per environment: `shopstream_dev`, `shopstream_qat`, `shopstream_prod`,
 with schemas `bronze`, `silver`, `gold`, `ops`, `security`.
 
 ---
@@ -47,7 +47,7 @@ with schemas `bronze`, `silver`, `gold`, `ops`, `security`.
 a version nobody could find in Git. The CTO says: "One repo, one command, three environments."
 
 **Your task:**
-- Create a bundle with `dev`, `staging` and `prod` targets
+- Create a bundle with `dev`, `qat` and `prod` targets
 - Put shared logic in a Python package `shopstream` (transforms, UDFs, utils), separate from the
   entry-point notebooks and scripts
 - Each target writes to its own catalog. Dev resources must not clash between engineers
@@ -99,12 +99,14 @@ to start, serverless notebooks import the wrong version, and the nightly job die
 **Your task:**
 - Connect the repo to the workspace with a Git folder and develop on a feature branch
 - Add a CI pipeline (GitHub Actions or similar) that, on a pull request, runs unit tests
-  and `bundle validate`, and on merge to `main` deploys to `staging`
-- Prod deploys only after a manual approval, using a service principal, not your personal account
+  and `bundle validate`, and on merge to `main` deploys to `dev`
+- A release tag (`v1.2.0`) on `main` deploys that commit to `qat`
+- Prod gets the same tag, only after a manual approval, using a service principal, not your personal account
 
 **Done when:**
 - A PR with a broken test is blocked
-- A merged PR shows up in staging with no manual step
+- A merged PR shows up in dev with no manual step, and a tag shows up in qat
+- A tag on a commit that is not on `main`, or that failed in dev, is refused
 - Nothing in prod is owned by a human user
 
 **Think about:**
@@ -122,8 +124,9 @@ to start, serverless notebooks import the wrong version, and the nightly job die
 The mobile team adds new fields without telling anyone.
 
 **Your task:**
-- Write a small generator that writes order, click and payment JSON files to a Volume.
-  Make it able to (a) add a new field midway and (b) send some malformed records
+- Use [src/generator/event_generator.py](src/generator/event_generator.py) to write order, click and
+  payment JSON files to a Volume. Start with `--scenario normal`, then `--drift-after 3`
+  (new fields midway) and `--bad-rate 0.05` (malformed records)
 - Build bronze tables with a Lakeflow pipeline using Auto Loader
 - New columns must appear without a code change. Bad data must not be lost
 
@@ -556,7 +559,7 @@ Nobody noticed for a week.
 **Done when:**
 - Changing the 30-minute session gap to 20 makes a test fail
 - Renaming a column makes the schema test fail
-- The integration test runs against `staging`, never `prod`
+- The integration test runs against `qat`, never `prod`
 
 **Think about:**
 - What should a unit test never need (a cluster? a real table?)
@@ -727,7 +730,7 @@ All of them are slow.
 
 | Group | Needs |
 |-------|-------|
-| `data_engineers` | Build in dev; read staging |
+| `data_engineers` | Build in dev; read qat |
 | `analysts` | Read gold; nothing in bronze/silver |
 | `fraud_team` | Read and write `ops.fraud_alerts`; read silver payments |
 | `svc_shopstream_prod` (service principal) | Run prod jobs and own prod tables |
@@ -1038,7 +1041,7 @@ using **only** the diagnostic tools:
 **Story:** It's launch day. Everything you built goes to prod, through the proper path.
 
 **Your task:**
-- Merge to `main` → CI → staging deploy → integration tests → approval → prod deploy
+- Merge to `main` → CI → qat deploy → integration tests → approval → prod deploy
 - Prod runs as the service principal, with Predictive Optimization, ABAC, alerts and system-table dashboards on
 - Run a 1-hour "game day": the generator sends normal traffic, then late data, a schema change,
   bad records, a duplicate burst and one GDPR request

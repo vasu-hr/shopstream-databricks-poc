@@ -1,0 +1,62 @@
+# A version tag goes to QAT, then to PROD after approval.
+# Roll back: Actions > Release > Run workflow, and pick the older tag.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-tag:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: The ref is a version tag
+        run: |
+          if [[ ! "$GITHUB_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$GITHUB_REF is not a version tag like v1.2.0"; exit 1
+          fi
+      - name: The tagged commit is on main
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::this commit is not on main"; exit 1
+          fi
+      - name: The tagged commit passed in DEV
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy-dev.yml \
+            --commit "$(git rev-parse HEAD)" --status success --json databaseId --jq length)
+          if [[ "$passed" -eq 0 ]]; then
+            echo "::error::no successful DEV deployment for this commit"; exit 1
+          fi
+
+  qat:
+    needs: check-tag
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      target: qat
+    secrets: inherit
+
+  prod:
+    needs: qat
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      target: prod
+      smoke_test: false
+    secrets: inherit
