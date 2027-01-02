@@ -42,9 +42,6 @@ jobs:
 
   qat:
     needs: check-tag
-    permissions:
-      contents: read
-      id-token: write
     uses: ./.github/workflows/deploy.yml
     with:
       target: qat
@@ -52,9 +49,6 @@ jobs:
 
   prod:
     needs: qat
-    permissions:
-      contents: read
-      id-token: write
     uses: ./.github/workflows/deploy.yml
     with:
       target: prod

@@ -18,9 +18,6 @@ jobs:
 
   dev:
     needs: unit-tests
-    permissions:
-      contents: read
-      id-token: write
     uses: ./.github/workflows/deploy.yml
     with:
       target: dev
